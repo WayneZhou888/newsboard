@@ -1,15 +1,15 @@
 name: 更新新闻
 on:
   schedule:
-    - cron: "*/30 * * * *"   # 每 30 分钟（UTC 时间；GitHub 高峰期可能延后几分钟）
-  workflow_dispatch:          # 允许在网页上手动点“Run workflow”
+    - cron: "*/10 * * * *"   # 每 10 分钟（GitHub 高峰期可能延后几分钟）
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency: { group: update-news, cancel-in-progress: false }
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,4 +21,7 @@ jobs:
           git config user.name "news-bot"
           git config user.email "news-bot@users.noreply.github.com"
           git add news.json
-          git diff --cached --quiet || (git commit -m "更新新闻 $(date -u +%F' '%H:%M)" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "更新新闻 $(date -u +%F' '%H:%M)"
+          git pull --rebase -X theirs || true
+          git push
